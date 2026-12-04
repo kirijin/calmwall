@@ -24,6 +24,13 @@ WallpaperItem {
     property real overlayAlpha: 0
 
     property var lastStats: null
+    property var appliedParams: null
+
+    Timer {
+        id: regradeTimer
+        interval: 50
+        onTriggered: root.doRegrade()
+    }
 
     Behavior on satMult { NumberAnimation { duration: 500 } }
     Behavior on hueShiftDeg { NumberAnimation { duration: 500 } }
@@ -42,10 +49,29 @@ WallpaperItem {
         };
     }
 
+    // Debounced entry point: bursts (scheme switch, image load, config
+    // writes) coalesce into one solve.
     function regrade() {
+        regradeTimer.restart()
+    }
+
+    // Convergence guard: if the solver output equals what is already
+    // applied, stop. No signal storm (e.g. kdeglobals feedback from the
+    // desktop itself) can loop the solver past this fixed point.
+    function doRegrade() {
         if (!lastStats)
             return;
         const p = Solver.solve(lastStats, paletteObject(), strength);
+        const cur = appliedParams;
+        if (cur
+            && Math.abs(cur.sigma - p.sigma) < 0.01
+            && Math.abs(cur.satMult - p.satMult) < 0.001
+            && Math.abs(cur.hueShift - p.hueShift) < 0.01
+            && Math.abs(cur.brightness - p.brightness) < 0.001
+            && Math.abs(cur.overlayAlpha - p.overlayAlpha) < 0.001) {
+            return;
+        }
+        appliedParams = p;
         blurSigma = p.sigma;
         satMult = p.satMult;
         hueShiftDeg = p.hueShift;
@@ -93,9 +119,12 @@ WallpaperItem {
 
     Canvas {
         id: analysisCanvas
+        // Must be RENDERED for requestPaint() to complete — a visible:false
+        // Canvas never paints, so metrics would never compute. z:-1 keeps it
+        // permanently under the fallback Rectangle / graded output.
+        z: -1
         width: 64
         height: 64
-        visible: false
         onPaint: {
             const ctx = getContext("2d");
             ctx.clearRect(0, 0, 64, 64);
@@ -140,7 +169,7 @@ WallpaperItem {
         property vector2d direction: Qt.vector2d(
             4 / Math.max(1, root.width), 0)
         property real sigma: Math.min(5, Math.max(0.3, root.blurSigma / 4))
-        vertexShader: "shaders/common.vert.qsb"
+        vertexShader: "shaders/blur.vert.qsb"
         fragmentShader: "shaders/blur.frag.qsb"
     }
 
@@ -160,7 +189,7 @@ WallpaperItem {
         property vector2d direction: Qt.vector2d(
             0, 4 / Math.max(1, root.height))
         property real sigma: blurH.sigma
-        vertexShader: "shaders/common.vert.qsb"
+        vertexShader: "shaders/blur.vert.qsb"
         fragmentShader: "shaders/blur.frag.qsb"
     }
 
@@ -183,7 +212,7 @@ WallpaperItem {
         property color overlayColor: Qt.rgba(
             paletteSource.bg.r, paletteSource.bg.g, paletteSource.bg.b,
             root.overlayAlpha)
-        vertexShader: "shaders/common.vert.qsb"
+        vertexShader: "shaders/grade.vert.qsb"
         fragmentShader: "shaders/grade.frag.qsb"
     }
 }

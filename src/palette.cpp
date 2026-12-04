@@ -128,6 +128,7 @@ void CalmPaletteSource::reload()
     const QString schemeName = general.readEntry("ColorScheme", kDefaultScheme);
 
     const PaletteData next = readPalette(findSchemePath(schemeName));
+    PaletteData old = m_data;
     if (next.schemeName.isEmpty()) {
         // Scheme file missing (e.g. custom name with no file): keep current
         // palette, just record the name. Wrong-but-safe beats blank desktop.
@@ -135,5 +136,12 @@ void CalmPaletteSource::reload()
     } else {
         m_data = next;
     }
-    emit paletteChanged();
+    // Emit ONLY on an actual change: kdeglobals is written for many reasons
+    // (accent-from-wallpaper, toolkits); re-emitting on every touch invites
+    // signal feedback into the grading path.
+    if (old.schemeName != m_data.schemeName || old.windowBg != m_data.windowBg
+        || old.windowFg != m_data.windowFg
+        || old.selectionBg != m_data.selectionBg) {
+        emit paletteChanged();
+    }
 }

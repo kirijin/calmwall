@@ -9,7 +9,8 @@ mkdir -p package/contents/ui/shaders
 distrobox enter dev -- bash -lc "cd ~/src/calmwall/shaders_src && \
   /usr/lib64/qt6/bin/qsb --glsl 100,120,150 -o ../package/contents/ui/shaders/blur.frag.qsb blur.frag && \
   /usr/lib64/qt6/bin/qsb --glsl 100,120,150 -o ../package/contents/ui/shaders/grade.frag.qsb grade.frag && \
-  /usr/lib64/qt6/bin/qsb --glsl 100,120,150 -o ../package/contents/ui/shaders/common.vert.qsb common.vert"
+  /usr/lib64/qt6/bin/qsb --glsl 100,120,150 -o ../package/contents/ui/shaders/blur.vert.qsb blur.vert && \
+  /usr/lib64/qt6/bin/qsb --glsl 100,120,150 -o ../package/contents/ui/shaders/grade.vert.qsb grade.vert"
 echo "shaders ok"
 
 # 2. C++ QML extension (inside the dev container)
@@ -25,8 +26,10 @@ node tests/test_metrics_solver.js >/dev/null && echo "js tests ok"
 
 # 4. optional install/upgrade into the user plasma tree
 if [[ "${1:-}" == "--install" ]]; then
-  # --upgrade replaces an existing package AND installs new ones;
-  # plain --install over an existing package exits 0 but changes nothing.
-  kpackagetool6 --type=Plasma/Wallpaper --upgrade package
+  # --upgrade replaces an existing package AND exits non-zero when absent;
+  # --install exits 0 but is a silent no-op when it already exists.
+  if ! kpackagetool6 --type=Plasma/Wallpaper --upgrade package; then
+    kpackagetool6 --type=Plasma/Wallpaper --install package
+  fi
   echo "installed"
 fi
