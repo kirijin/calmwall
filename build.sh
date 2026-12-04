@@ -23,9 +23,10 @@ echo "lib ok"
 distrobox enter dev -- bash -lc "~/src/calmwall/build/test_palette 2>&1 | tail -1"
 node tests/test_metrics_solver.js >/dev/null && echo "js tests ok"
 
-# 4. optional install into the user plasma tree
+# 4. optional install/upgrade into the user plasma tree
 if [[ "${1:-}" == "--install" ]]; then
-  rm -rf ~/.local/share/plasma/wallpaper/calmwall
-  kpackagetool6 --type=Plasma/Wallpaper --install package
+  # --upgrade replaces an existing package AND installs new ones;
+  # plain --install over an existing package exits 0 but changes nothing.
+  kpackagetool6 --type=Plasma/Wallpaper --upgrade package
   echo "installed"
 fi
