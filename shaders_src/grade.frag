@@ -18,15 +18,19 @@ layout(std140, binding = 0) uniform buf {
     vec4 overlayColor;
 } ubuf;
 
-// BT.601 luma
+// BT.601 luma. GLSL mat3 is COLUMN-major: consecutive triplets below are
+// COLUMNS. The row-form YIQ matrices are
+//   RGB2YIQ = [0.299 0.587 0.114; 0.5959 -0.2746 -0.3213; 0.2115 -0.5227 -0.3112]
+//   YIQ2RGB = its inverse
+// so each constructor argument group here is a transposed row of those.
 const mat3 RGB2YIQ = mat3(
-    0.299, 0.587, 0.114,
-    0.5959, -0.2746, -0.3213,
-    0.2115, -0.5227, -0.3112);
+    0.299, 0.5959, 0.2115,
+    0.587, -0.2746, -0.5227,
+    0.114, -0.3213, 0.3112);
 const mat3 YIQ2RGB = mat3(
-    1.0, 0.9563, 0.6210,
-    1.0, -0.2721, -0.6474,
-    1.0, -1.1070, 1.7046);
+    1.0, 1.0, 1.0,
+    0.9563, -0.2721, -1.1070,
+    0.6210, -0.6474, 1.7046);
 
 void main()
 {
