@@ -4,7 +4,6 @@
 import QtQuick
 import org.kde.plasma.plasmoid
 import "lib" as CalmLib
-import "metrics.js" as Metrics
 import "solver.js" as Solver
 
 WallpaperItem {
@@ -84,6 +83,13 @@ WallpaperItem {
         onPaletteChanged: root.regrade()
     }
 
+    // Metrics in C++ (walltz port): deterministic, unit-tested, and immune
+    // to the QML Canvas paint→painted→repaint stack overflow that crashed
+    // plasmashell. Analyzes the source file directly at 64×64 cover-crop.
+    CalmLib.CalmAnalyzer {
+        id: analyzer
+    }
+
     // Fallback surface when no image is set: the scheme's own background,
     // so even the empty state is palette-consistent.
     Rectangle {
@@ -103,52 +109,22 @@ WallpaperItem {
         sourceSize: Qt.size(Math.max(1, root.width / 4),
                             Math.max(1, root.height / 4))
         cache: false
-    }
-
-    // ── analysis path: 64x64 readback → walltz metrics → solver ─────────
-    Image {
-        id: analysisImage
-        source: root.sourcePath
-        sourceSize: Qt.size(64, 64)
-        visible: false
         onStatusChanged: {
             if (status === Image.Ready)
-                analysisCanvas.requestPaint()
+                root.reanalyze()
         }
     }
 
-    Canvas {
-        id: analysisCanvas
-        // Must be RENDERED for requestPaint() to complete — a visible:false
-        // Canvas never paints, so metrics would never compute. z:-1 keeps it
-        // permanently under the fallback Rectangle / graded output.
-        z: -1
-        width: 64
-        height: 64
-        onPaint: {
-            const ctx = getContext("2d");
-            ctx.clearRect(0, 0, 64, 64);
-            // Replicate the display Image's PreserveAspectCrop (center-crop
-            // cover) so metrics are computed on the framing actually shown,
-            // not on a stretched aspect-fit thumbnail.
-            const iw = analysisImage.implicitWidth;
-            const ih = analysisImage.implicitHeight;
-            if (iw <= 0 || ih <= 0) {
-                ctx.drawImage(analysisImage, 0, 0, 64, 64);
-                return;
-            }
-            const s = Math.max(64 / iw, 64 / ih);
-            const dw = iw * s, dh = ih * s;
-            ctx.drawImage(analysisImage, (64 - dw) / 2, (64 - dh) / 2, dw, dh);
+    function reanalyze() {
+        if (root.sourcePath === "")
+            return;
+        const stats = analyzer.analyze(root.sourcePath);
+        if (stats.error !== undefined) {
+            console.warn("calmwall: analysis failed:", stats.error);
+            return;
         }
-        onPainted: {
-            if (analysisImage.status !== Image.Ready)
-                return;
-            const ctx = getContext("2d");
-            const data = ctx.getImageData(0, 0, 64, 64);
-            root.lastStats = Metrics.computeStats(data.data, 64, 64);
-            root.regrade();
-        }
+        root.lastStats = stats;
+        root.regrade();
     }
 
     // ── render chain: downsample → blurH → blurV → grade ────────────────

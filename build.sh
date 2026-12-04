@@ -21,8 +21,8 @@ cp build/libcalmwall.so package/contents/ui/lib/libcalmwall.so
 echo "lib ok"
 
 # 3. tests
-distrobox enter dev -- bash -lc "~/src/calmwall/build/test_palette 2>&1 | tail -1"
-node tests/test_metrics_solver.js >/dev/null && echo "js tests ok"
+distrobox enter dev -- bash -lc "~/src/calmwall/build/test_palette 2>&1 | tail -1 && ~/src/calmwall/build/test_analyzer 2>&1 | tail -1"
+node tests/test_solver.js >/dev/null && echo "js tests ok"
 
 # 4. optional install/upgrade into the user plasma tree
 if [[ "${1:-}" == "--install" ]]; then

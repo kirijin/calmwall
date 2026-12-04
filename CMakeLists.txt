@@ -13,6 +13,7 @@ find_package(KF6 REQUIRED COMPONENTS Config)
 # QML extension library — ships inside the wallpaper package at
 # contents/ui/lib/libcalmwall.so and is loaded via a relative qmldir import.
 add_library(calmwall SHARED
+    src/analyzer.cpp
     src/palette.cpp
     src/plugin.cpp
 )
@@ -37,3 +38,11 @@ target_link_libraries(test_palette
     KF6::ConfigCore
 )
 add_test(NAME test_palette COMMAND test_palette)
+
+add_executable(test_analyzer tests/test_analyzer.cpp src/analyzer.cpp)
+target_link_libraries(test_analyzer
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Test
+)
+add_test(NAME test_analyzer COMMAND test_analyzer)

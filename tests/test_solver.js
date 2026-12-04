@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026 kirijin
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Unit tests for metrics.js + solver.js (pure functions).
-// Run: node tests/test_metrics_solver.js
+// Unit tests for solver.js (pure functions).
+// Run: node tests/test_solver.js
+//
+// Image-metrics tests moved to C++ (tests/test_analyzer.cpp) when analysis
+// moved out of QML Canvas into CalmAnalyzer.
 //
 // Solver expectations are precomputed from the scheme anchors:
 //   CalmNight: bg #2E3440 (H220 S0.28125 V0.25098), accent #7DA2AD
@@ -24,7 +27,6 @@ function loadQmlJs(name, names) {
     return exportsObj;
 }
 
-const Metrics = loadQmlJs('metrics.js', ['computeStats']);
 const Solver = loadQmlJs('solver.js', ['solve', 'shortestAngle']);
 
 let failures = 0;
@@ -37,55 +39,12 @@ function near(got, want, eps, what) {
         `${what} (got ${got.toFixed(4)}, want ${want} ±${eps})`);
 }
 
-function px(r, g, b) { return [r, g, b, 255]; }
-function flat(w, h, rgb) {
-    const a = new Uint8ClampedArray(w * h * 4);
-    for (let i = 0; i < w * h; ++i) {
-        a[i*4] = rgb[0]; a[i*4+1] = rgb[1]; a[i*4+2] = rgb[2]; a[i*4+3] = 255;
-    }
-    return a;
-}
 const CALM_NIGHT = { bgH: 220, bgS: 0.28125, bgV: 0.25098, accentH: 193.75,
                      accentS: 0.27745, accentV: 0.67843, isDark: true,
                      bgColor: '#2E3440' };
 const CALM_DAY = { bgH: 216.92, bgS: 0.0544, bgV: 0.9373, accentH: 211.30,
                    accentS: 0.35938, accentV: 0.50196, isDark: false,
                    bgColor: '#E2E7EF' };
-
-console.log('metrics.js');
-{
-    const s = Metrics.computeStats(flat(64, 64, [46, 52, 64]), 64, 64);
-    // 0.299*46/255 + 0.587*52/255 + 0.114*64/255 = 0.20225
-    near(s.meanLuminance, 0.20225, 0.002, 'flat calm-bg meanLuminance');
-    near(s.meanSaturation, 0.28125, 0.002, 'flat calm-bg meanSaturation');
-    near(s.dominantHue, 225, 1, 'flat calm-bg dominantHue (bin centre)');
-    near(s.edgeEnergy, 0, 1e-6, 'flat image edgeEnergy == 0');
-    near(s.contrast, 0, 1e-6, 'flat image contrast == 0');
-
-    const v = Metrics.computeStats(flat(64, 64, [255, 0, 0]), 64, 64);
-    near(v.meanSaturation, 1.0, 1e-6, 'pure red meanSaturation == 1');
-    near(v.dominantHue, 15, 1, 'pure red dominantHue in bin 0');
-    check(v.dominantHueWarm === true, 'pure red flagged warm');
-
-    const g = Metrics.computeStats(flat(64, 64, [210, 210, 210]), 64, 64);
-    check(g.dominantHue === -1, 'neutral grey has no dominant hue');
-
-    // 8px vertical black/white stripes: maximal edge energy direction
-    const stripes = new Uint8ClampedArray(64 * 64 * 4);
-    for (let y = 0; y < 64; ++y)
-        for (let x = 0; x < 64; ++x) {
-            const v2 = (Math.floor(x / 8) % 2) ? 255 : 0;
-            stripes[(y*64+x)*4] = v2; stripes[(y*64+x)*4+1] = v2;
-            stripes[(y*64+x)*4+2] = v2; stripes[(y*64+x)*4+3] = 255;
-        }
-    const st = Metrics.computeStats(stripes, 64, 64);
-    check(st.edgeEnergy > 0.15, `stripes edgeEnergy high (${st.edgeEnergy.toFixed(3)})`);
-    check(st.contrast > 0.4, `stripes contrast high (${st.contrast.toFixed(3)})`);
-
-    // Empty input is safe
-    const e = Metrics.computeStats(new Uint8ClampedArray(0), 0, 0);
-    check(e.meanLuminance === 0.5, 'empty input -> default stats');
-}
 
 console.log('shortestAngle');
 {
@@ -162,6 +121,16 @@ console.log('solver.js — calibrated expectations');
     near(day.brightness, 1.15, 1e-6, 'day: dark img lifted to ceiling');
     check(day.overlayAlpha <= 0.225,
         `day overlay halved (${day.overlayAlpha.toFixed(3)})`);
+
+    // Degenerate stats (what the broken Canvas used to feed):
+    // blur MUST still be bounded and sane, but the solver may not invent
+    // desaturation/hue for data it does not have.
+    const deg = Solver.solve(
+        { meanLuminance: 0, meanSaturation: 0, dominantHue: -1,
+          edgeEnergy: 0, contrast: 0 }, CALM_NIGHT, 1.0);
+    near(deg.satMult, 1.0, 1e-6, 'degenerate stats: satMult 1 (no data)');
+    near(deg.hueShift, 0, 1e-6, 'degenerate stats: no hue shift');
+    near(deg.brightness, 1.0, 1e-6, 'degenerate stats: brightness 1');
 }
 
 process.exit(failures ? 1 : 0);

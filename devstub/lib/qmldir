@@ -1,0 +1,3 @@
+module org.kde.calmwall.private
+CalmPaletteSource 1.0 CalmPaletteSource.qml
+CalmAnalyzer 1.0 CalmAnalyzer.qml
