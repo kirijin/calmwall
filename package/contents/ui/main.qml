@@ -11,7 +11,10 @@ WallpaperItem {
     id: root
 
     readonly property string sourcePath: configuration.ImagePath || ""
-    readonly property real strength: configuration.Strength
+    // Full research mode is the only mode: the solver's clamps carry the
+    // entire walltz calibration. Mood presets (walltz Serenity/Focus-style
+    // curves) would plug in here as alternate strength/solver profiles.
+    readonly property real strength: 1.0
 
     // grading targets (animated on change)
     property real blurSigma: 0

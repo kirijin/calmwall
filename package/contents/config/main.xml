@@ -9,11 +9,5 @@
       <label>Source wallpaper image</label>
       <default></default>
     </entry>
-    <entry name="Strength" type="Double">
-      <label>Grading strength</label>
-      <default>0.8</default>
-      <min>0.0</min>
-      <max>1.0</max>
-    </entry>
   </group>
 </kcfg>

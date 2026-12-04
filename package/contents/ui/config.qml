@@ -1,50 +1,97 @@
 // SPDX-FileCopyrightText: 2026 kirijin
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Config page mirroring the stock Image wallpaper chooser: a thumbnail
+// grid fed by the same ImageBackend model (default wallpaper dirs +
+// previously added custom images), plus an add-image button. Grading is
+// automatic — no strength or per-image controls by design.
 
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
 import QtQuick.Dialogs
+import org.kde.plasma.wallpapers.image as PlasmaWallpaper
+import org.kde.kitemmodels as KItemModels
 import org.kde.kirigami as Kirigami
 
-Kirigami.FormLayout {
+ColumnLayout {
     id: configRoot
 
     property string cfg_ImagePath: ""
-    property real cfg_Strength: 0.8
 
-    TextField {
-        id: imageField
-        Kirigami.FormData.label: i18n("Image:")
-        text: configRoot.cfg_ImagePath
-        onTextChanged: configRoot.cfg_ImagePath = text
+    spacing: Kirigami.Units.smallSpacing
+
+    PlasmaWallpaper.ImageBackend {
+        id: backend
+        renderingMode: PlasmaWallpaper.ImageBackend.SingleImage
     }
 
-    Button {
-        text: i18n("Choose image…")
-        icon.name: "document-open"
-        onClicked: imageDialog.open()
+    // Same sorted gallery the stock picker shows.
+    KItemModels.KSortFilterProxyModel {
+        id: sortedModel
+        sortRole: Qt.DisplayRole
+        sortCaseSensitivity: Qt.CaseInsensitive
+        sortColumn: 0
+        sourceModel: backend.wallpaperModel
     }
 
-    FileDialog {
-        id: imageDialog
-        nameFilters: [i18n("Images (*.png *.jpg *.jpeg *.webp)")]
-        onAccepted: {
-            configRoot.cfg_ImagePath = selectedFile.toString();
-            imageField.text = selectedFile.toString();
+    QQC2.ScrollView {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 14
+
+        GridView {
+            id: grid
+            clip: true
+            cellWidth: Kirigami.Units.gridUnit * 8
+            cellHeight: Kirigami.Units.gridUnit * 5
+            model: sortedModel
+
+            delegate: Item {
+                width: grid.cellWidth
+                height: grid.cellHeight
+
+                Rectangle {
+                    id: thumb
+                    anchors.fill: parent
+                    anchors.margins: Kirigami.Units.smallSpacing
+                    color: Kirigami.Theme.backgroundColor
+                    readonly property bool selected:
+                        model.source === configRoot.cfg_ImagePath
+                    border.color: selected ? Kirigami.Theme.highlightColor
+                                           : Kirigami.Theme.backgroundColor
+                    border.width: selected ? 2 : 0
+
+                    Image {
+                        anchors.fill: parent
+                        fillMode: Image.PreserveAspectCrop
+                        source: model.source
+                        sourceSize: Qt.size(width, height)
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: configRoot.cfg_ImagePath = model.source
+                    }
+                }
+            }
         }
     }
 
-    SpinBox {
-        id: strengthSpin
-        Kirigami.FormData.label: i18n("Strength:")
-        from: 0
-        to: 100
-        stepSize: 5
-        textFromValue: value => value + "%"
-        valueFromText: text => parseInt(text) || 0
-        readonly property int percent: Math.round(configRoot.cfg_Strength * 100)
-        onPercentChanged: value = percent
-        onValueChanged: configRoot.cfg_Strength = value / 100
-        Component.onCompleted: value = percent
+    QQC2.Button {
+        icon.name: "list-add"
+        text: i18n("Add image…")
+        onClicked: fileDialog.open()
+    }
+
+    FileDialog {
+        id: fileDialog
+        nameFilters: [i18n("Images (*.png *.jpg *.jpeg *.webp)")]
+        onAccepted: {
+            const url = selectedFile.toString();
+            backend.addUsersWallpaper(url);
+            configRoot.cfg_ImagePath = url;
+        }
     }
 }
