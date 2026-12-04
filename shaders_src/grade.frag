@@ -1,0 +1,53 @@
+#version 440
+
+layout(location = 0) in highp vec2 vUv;
+layout(location = 0) out highp vec4 fragColor;
+
+layout(binding = 1) uniform highp sampler2D tex;
+
+layout(std140, binding = 0) uniform buf {
+    mat4 qt_Matrix;
+    float qt_Opacity;
+    // saturation multiplier (0.35 = heavy desat, 1.0 = untouched)
+    float satMult;
+    // hue rotation in radians (slight: max ~0.17)
+    float hueShift;
+    // brightness multiplier
+    float brightness;
+    // overlay tint in scheme family
+    vec4 overlayColor;
+} ubuf;
+
+// BT.601 luma
+const mat3 RGB2YIQ = mat3(
+    0.299, 0.587, 0.114,
+    0.5959, -0.2746, -0.3213,
+    0.2115, -0.5227, -0.3112);
+const mat3 YIQ2RGB = mat3(
+    1.0, 0.9563, 0.6210,
+    1.0, -0.2721, -0.6474,
+    1.0, -1.1070, 1.7046);
+
+void main()
+{
+    vec3 rgb = texture(tex, vUv).rgb;
+
+    // desaturate toward luma
+    float luma = dot(rgb, vec3(0.299, 0.587, 0.114));
+    rgb = mix(vec3(luma), rgb, ubuf.satMult);
+
+    // hue rotate in YIQ space
+    vec3 yiq = RGB2YIQ * rgb;
+    float a = ubuf.hueShift;
+    float c = cos(a), s = sin(a);
+    yiq.yz = mat2(c, s, -s, c) * yiq.yz;
+    rgb = YIQ2RGB * yiq;
+
+    // brightness
+    rgb *= ubuf.brightness;
+
+    // unifying overlay toward the scheme background family
+    rgb = mix(rgb, ubuf.overlayColor.rgb, ubuf.overlayColor.a);
+
+    fragColor = vec4(clamp(rgb, 0.0, 1.0), 1.0) * ubuf.qt_Opacity;
+}

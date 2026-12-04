@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "kirijin"
+            }
+        ],
+        "Description": "Palette-coupled calm wallpaper: auto blur, desaturation and a slight hue pull toward the active color scheme (Calm Night / Calm Day).",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "calmwall",
+        "License": "GPL-3.0-or-later",
+        "Name": "Calm Wallpaper",
+        "Version": "0.1.0"
+    },
+    "X-KDE-ParentApp": "org.kde.plasmashell"
+}
