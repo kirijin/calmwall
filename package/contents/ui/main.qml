@@ -10,7 +10,7 @@ import "solver.js" as Solver
 WallpaperItem {
     id: root
 
-    readonly property string sourcePath: configuration.ImagePath || ""
+    readonly property string sourcePath: configuration.Image || ""
     // Full research mode is the only mode: the solver's clamps carry the
     // entire walltz calibration. Mood presets (walltz Serenity/Focus-style
     // curves) would plug in here as alternate strength/solver profiles.
