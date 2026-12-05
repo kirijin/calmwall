@@ -131,7 +131,8 @@ WallpaperItem {
 
     // Qt's optimized effect: internally-downsampled blur + saturation in
     // ONE shader (research: Path A). Maps our solver outputs:
-    //   blur ∈ [0,1] over σ 3..9  (blurMax 24 px ≈ Gaussian σ 9.6)
+    //   blur ∈ [0,1] over σ 3..9; blurMax 48 px → σ 5.5 lands at ~20 px
+    //   radius (user-calibrated: 10 px read as unpleasant, ~20 as right)
     //   saturation −1 = grayscale, 0 = unchanged → satMult−1
     // NOTE: no `visible` gates — MultiEffect manages its own visibility
     // internally (a bound gate evaluates false under grab/qmltestrunner
@@ -143,7 +144,7 @@ WallpaperItem {
         source: displayImage
         autoPaddingEnabled: false
         blurEnabled: true
-        blurMax: 24
+        blurMax: 48
         blur: Math.max(0, Math.min(1, (root.blurSigma - 3) / 6))
         saturation: root.satMult - 1
     }
