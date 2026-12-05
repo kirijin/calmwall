@@ -38,11 +38,21 @@ kf6-kconfig-devel, extra-cmake-modules, qt6-qtshadertools):
 
 ## Status
 
-Built and registered; live-desktop verification (identity-uniform probe,
-Calm Night↔Day switch animation) pending — see session notes.
+Working: stock-style chooser, C++ analysis (CalmAnalyzer), palette-coupled
+grading (blur σ 4–12, desat toward 0.8× accent saturation, ±15° hue pull,
+luminance guard, scheme-bg overlay), scheme-switch regrade. Verified by
+unit tests + GPU pixel sweep (see skill notes / git log).
 
 Source research: walltz (~/src/walltz), kitty/zathura eyecare work
 (~/notes/research/kitty-terminal-eyecare/), calm theme pair
 (~/.local/share/color-schemes/Calm{Night,Day}.colors).
 
-License: GPL-3.0-or-later
+## Repo layout note
+
+- `package/` — the installable Plasma package (source of truth)
+- `devstub/` — headless repro harness (stubbed Plasma types for
+  qmltestrunner + XWayland GPU pixel verification); generated PNGs are
+  gitignored
+- `tests/statdump.cpp` — CLI: print the 5 metrics for any image
+
+License: GPL-3.0-or-later (vendored picker files: GPL-2.0-or-later, upstream)

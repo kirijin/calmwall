@@ -43,11 +43,12 @@ function solve(stats, palette, strength) {
     satMult = 1.0 - strength * (1.0 - satMult);
 
     // -- Hue: rotate a FRACTION of the angular distance toward the scheme
-    // background hue, capped at +/-10 degrees (slight by construction).
+    // background hue, capped at +/-15 degrees — slight, but perceptible on
+    // a desaturated image (at 0.42 satMult a 10-deg shift was invisible).
     var hueShift = 0;
     if (stats.dominantHue >= 0) {
-        hueShift = clamp(shortestAngle(stats.dominantHue, palette.bgH) * 0.2,
-                         -10, 10);
+        hueShift = clamp(shortestAngle(stats.dominantHue, palette.bgH) * 0.3,
+                         -15, 15);
     }
     hueShift *= strength;
 
@@ -67,8 +68,10 @@ function solve(stats, palette, strength) {
         }
     }
 
-    // -- Blur: walltz rule, sigma 10-35 scaled by edge energy.
-    var sigma = (10 + stats.edgeEnergy * 25) * (0.35 + 0.65 * strength);
+    // -- Blur: edge-energy coupled, recalibrated for calmwall's quarter-res
+    // chain (walltz's [10,35] was full-res and lands too heavy here).
+    // sigma is the full-res-equivalent Gaussian sigma: [4, 12] px.
+    var sigma = (4 + stats.edgeEnergy * 8) * (0.35 + 0.65 * strength);
 
     // -- Overlay: unify into the scheme family using the scheme's OWN
     // background colour (palette-coupled, unlike walltz's fixed hexes).

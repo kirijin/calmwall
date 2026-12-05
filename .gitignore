@@ -4,3 +4,5 @@ package/contents/ui/lib/libcalmwall.so
 package/contents/ui/shaders/*.qsb
 *.moc
 *.o
+devstub/*.png
+devstub/test.ppm

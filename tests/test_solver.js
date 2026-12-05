@@ -66,12 +66,12 @@ console.log('solver.js — invariants (property tests)');
         for (const c of cases) {
             for (const strength of [0, 0.5, 1]) {
                 const p = Solver.solve(c.stats, pal, strength);
-                check(p.sigma >= 10 * 0.35 - 1e-9 && p.sigma <= 35 + 1e-9,
-                    `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: sigma in [3.5,35] (${p.sigma.toFixed(2)})`);
+                check(p.sigma >= 4 * 0.35 - 1e-9 && p.sigma <= 12 + 1e-9,
+                    `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: sigma in [1.4,12] (${p.sigma.toFixed(2)})`);
                 check(p.satMult >= 0.35 - 1e-9 && p.satMult <= 1.0 + 1e-9,
                     `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: satMult in [0.35,1] (${p.satMult.toFixed(3)})`);
-                check(Math.abs(p.hueShift) <= 10 + 1e-9,
-                    `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: |hueShift|<=10 (${p.hueShift.toFixed(2)})`);
+                check(Math.abs(p.hueShift) <= 15 + 1e-9,
+                    `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: |hueShift|<=15 (${p.hueShift.toFixed(2)})`);
                 check(p.brightness >= 0.55 - 1e-9 && p.brightness <= 1.15 + 1e-9,
                     `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: brightness in [0.55,1.15] (${p.brightness.toFixed(3)})`);
                 check(p.overlayAlpha >= 0 && p.overlayAlpha <= 0.45 + 1e-9,
@@ -89,12 +89,12 @@ console.log('solver.js — calibrated expectations');
           edgeEnergy: 0.5, contrast: 0.1 }, CALM_NIGHT, 1.0);
     // targetS=0.22196, imgS=1.0 -> raw mult 0.222 -> clamped 0.35
     near(p.satMult, 0.35, 1e-6, 'vibrant: satMult clamps to 0.35');
-    // hue 0 -> night bg 220: shortestAngle = -140 (wrap), *0.2 = -28
-    // -> clamped to -10 (toward the cool side via magenta, shortest path)
-    near(p.hueShift, -10, 1e-6, 'warm img hueShift clamps to -10');
+    // hue 0 -> night bg 220: shortestAngle = -155 (wrap), *0.3 = -46.5
+    // -> clamped to -15 (toward the cool side via magenta, shortest path)
+    near(p.hueShift, -15, 1e-6, 'warm img hueShift clamps to -15');
     // targetL = 0.25098-0.10 = 0.15098; ratio 0.15098/0.299=0.505 -> 0.55
     near(p.brightness, 0.55, 1e-6, 'bright img darkened to floor 0.55');
-    near(p.sigma, 22.5, 1e-6, 'edge 0.5 -> sigma 22.5');
+    near(p.sigma, 8.0, 1e-6, 'edge 0.5 -> sigma 8.0');
 
     // Already-calm night image: near-achromatic cool, dark -> identity-ish
     const calm = Solver.solve(

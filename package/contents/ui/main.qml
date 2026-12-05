@@ -144,7 +144,7 @@ WallpaperItem {
         readonly property var tex: preBlur
         property vector2d direction: Qt.vector2d(
             4 / Math.max(1, root.width), 0)
-        property real sigma: Math.min(5, Math.max(0.3, root.blurSigma / 4))
+        property real sigma: Math.min(3.25, Math.max(0.3, root.blurSigma / 4))
         vertexShader: "shaders/blur.vert.qsb"
         fragmentShader: "shaders/blur.frag.qsb"
     }

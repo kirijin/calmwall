@@ -13,6 +13,10 @@ distrobox enter dev -- bash -lc "cd ~/src/calmwall/shaders_src && \
   /usr/lib64/qt6/bin/qsb --glsl 100,120,150 -o ../package/contents/ui/shaders/grade.vert.qsb grade.vert"
 echo "shaders ok"
 
+# 1b. sync devstub harness with the package (drift here cost a debug cycle)
+cp package/contents/ui/main.qml package/contents/ui/solver.js devstub/
+cp -r package/contents/ui/shaders devstub/
+
 # 2. C++ QML extension (inside the dev container)
 distrobox enter dev -- bash -lc \
   "cmake -S ~/src/calmwall -B ~/src/calmwall/build -DCMAKE_BUILD_TYPE=Release >/dev/null \
