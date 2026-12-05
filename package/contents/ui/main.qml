@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import QtQuick.Effects
 import org.kde.plasma.plasmoid
 import "lib" as CalmLib
 import "solver.js" as Solver
@@ -98,16 +99,17 @@ WallpaperItem {
         visible: root.sourcePath === ""
     }
 
-    // Half-resolution decode: bounds texture memory, mild pre-blur. Quarter
-    // resolution was visibly mushy on detail.
+    // Full-resolution decode (screen res × DPR): no detail ceiling. The
+    // blur itself is cheap — MultiEffect downsamples internally.
     Image {
         id: displayImage
         anchors.fill: parent
         fillMode: Image.PreserveAspectCrop
         visible: false
         source: root.sourcePath
-        sourceSize: Qt.size(Math.max(1, root.width / 2),
-                            Math.max(1, root.height / 2))
+        sourceSize: Qt.size(
+            Math.max(1, root.width * Screen.devicePixelRatio),
+            Math.max(1, root.height * Screen.devicePixelRatio))
         cache: false
         onStatusChanged: {
             if (status === Image.Ready)
@@ -127,68 +129,48 @@ WallpaperItem {
         root.regrade();
     }
 
-    // ── render chain: downsample → blurH → blurV → grade ────────────────
-    ShaderEffectSource {
-        id: preBlur
-        sourceItem: displayImage
-        visible: false
-        smooth: true
-        textureSize: Qt.size(Math.max(1, root.width / 2),
-                             Math.max(1, root.height / 2))
-    }
-
-    ShaderEffect {
-        id: blurH
+    // Qt's optimized effect: internally-downsampled blur + saturation in
+    // ONE shader (research: Path A). Maps our solver outputs:
+    //   blur ∈ [0,1] over σ 3..9  (blurMax 24 px ≈ Gaussian σ 9.6)
+    //   saturation −1 = grayscale, 0 = unchanged → satMult−1
+    // NOTE: no `visible` gates — MultiEffect manages its own visibility
+    // internally (a bound gate evaluates false under grab/qmltestrunner
+    // and dead-ends the whole chain). Empty state: it renders nothing and
+    // the fallback shows through; overlay alpha is 0 there anyway.
+    MultiEffect {
+        id: mfx
         anchors.fill: parent
-        visible: false
-        readonly property var tex: preBlur
-        property vector2d direction: Qt.vector2d(
-            2 / Math.max(1, root.width), 0)
-        property real sigma: Math.min(3, Math.max(0.3, root.blurSigma / 2))
-        vertexShader: "shaders/blur.vert.qsb"
-        fragmentShader: "shaders/blur.frag.qsb"
+        source: displayImage
+        autoPaddingEnabled: false
+        blurEnabled: true
+        blurMax: 24
+        blur: Math.max(0, Math.min(1, (root.blurSigma - 3) / 6))
+        saturation: root.satMult - 1
     }
 
     ShaderEffectSource {
-        id: midBlur
-        sourceItem: blurH
+        id: hueSource
+        sourceItem: mfx
         visible: false
         smooth: true
-        textureSize: preBlur.textureSize
     }
 
-    ShaderEffect {
-        id: blurV
-        anchors.fill: parent
-        visible: false
-        readonly property var tex: midBlur
-        property vector2d direction: Qt.vector2d(
-            0, 2 / Math.max(1, root.height))
-        property real sigma: blurH.sigma
-        vertexShader: "shaders/blur.vert.qsb"
-        fragmentShader: "shaders/blur.frag.qsb"
-    }
-
-    ShaderEffectSource {
-        id: postBlur
-        sourceItem: blurV
-        visible: false
-        smooth: true
-        textureSize: preBlur.textureSize
-    }
-
+    // Hue rotation toward the scheme family + dither, one cheap pass.
+    // (MultiEffect has no hue rotation; overlay is a plain Rectangle.)
     ShaderEffect {
         anchors.fill: parent
-        visible: root.sourcePath !== ""
-                 && displayImage.status === Image.Ready
-        readonly property var tex: postBlur
-        property real satMult: root.satMult
+        readonly property var tex: hueSource
         property real hueShift: root.hueShiftDeg * Math.PI / 180
         property real brightness: root.brightness
-        property color overlayColor: Qt.rgba(
-            paletteSource.bg.r, paletteSource.bg.g, paletteSource.bg.b,
-            root.overlayAlpha)
         vertexShader: "shaders/grade.vert.qsb"
         fragmentShader: "shaders/grade.frag.qsb"
+    }
+
+    // Unifying overlay toward the scheme background — a plain Rectangle,
+    // no shader pass needed.
+    Rectangle {
+        anchors.fill: parent
+        color: paletteSource.bg
+        opacity: root.overlayAlpha
     }
 }

@@ -7,9 +7,7 @@ cd "$(dirname "$0")"
 # 1. shaders -> .qsb (qsb also validates the GLSL; runs in the container)
 mkdir -p package/contents/ui/shaders
 distrobox enter dev -- bash -lc "cd ~/src/calmwall/shaders_src && \
-  /usr/lib64/qt6/bin/qsb --glsl 100,120,150 -o ../package/contents/ui/shaders/blur.frag.qsb blur.frag && \
   /usr/lib64/qt6/bin/qsb --glsl 100,120,150 -o ../package/contents/ui/shaders/grade.frag.qsb grade.frag && \
-  /usr/lib64/qt6/bin/qsb --glsl 100,120,150 -o ../package/contents/ui/shaders/blur.vert.qsb blur.vert && \
   /usr/lib64/qt6/bin/qsb --glsl 100,120,150 -o ../package/contents/ui/shaders/grade.vert.qsb grade.vert"
 echo "shaders ok"
 

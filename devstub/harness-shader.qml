@@ -32,6 +32,19 @@ TestCase {
 
     function grabTo(name) {
         wait(700)   // let Behaviors settle
+        console.info("state:", l.item.satMult, l.item.hueShiftDeg,
+                     l.item.brightness, l.item.overlayAlpha,
+                     "rootVisible:", l.item.visible,
+                     "children:", l.item.children.length)
+        console.info("  sourcePath:", l.item.sourcePath,
+                     "status:", l.item.children[1].status,
+                     "mfxVisible:", l.item.children[2].visible)
+        for (let i = 0; i < l.item.children.length; ++i) {
+            const c = l.item.children[i]
+            console.info("  child", i, c.toString(), "visible", c.visible,
+                         "opacity", c.opacity, "size",
+                         c.width + "x" + c.height)
+        }
         l.item.grabToImage(function(result) {
             result.saveToFile("/home/pavel/src/calmwall/devstub/sweep_" + name + ".png")
             console.info("saved sweep_" + name)
@@ -44,7 +57,7 @@ TestCase {
         setUniforms(0.0, 0, 1.0, 0.0);   grabTo("t1")
         setUniforms(1.0, 0, 1.0, 0.0);   grabTo("t2")
         setUniforms(1.0, 20, 1.0, 0.0);  grabTo("t3")
-        setUniforms(1.0, 0, 1.0, 0.5);   grabTo("t4")
+        setUniforms(1.0, 0, 1.0, 1.0);   grabTo("t4")
         verify(true)
     }
 }

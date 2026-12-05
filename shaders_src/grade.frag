@@ -8,21 +8,17 @@ layout(binding = 1) uniform highp sampler2D tex;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
-    // saturation multiplier (0.35 = heavy desat, 1.0 = untouched)
-    float satMult;
-    // hue rotation in radians (slight: max ~0.17)
+    // hue rotation in radians (slight: max ~0.26)
     float hueShift;
-    // brightness multiplier
+    // brightness multiplier (0.7..1.15)
     float brightness;
-    // overlay tint in scheme family
-    vec4 overlayColor;
 } ubuf;
 
-// BT.601 luma. GLSL mat3 is COLUMN-major: consecutive triplets below are
-// COLUMNS. The row-form YIQ matrices are
-//   RGB2YIQ = [0.299 0.587 0.114; 0.5959 -0.2746 -0.3213; 0.2115 -0.5227 -0.3112]
-//   YIQ2RGB = its inverse
-// so each constructor argument group here is a transposed row of those.
+// Standard NTSC YIQ. GLSL mat3 is COLUMN-major: consecutive triplets below
+// are COLUMNS (i.e. transposed rows of the row-form matrices). The Q row's
+// blue coefficient is +0.3112 — a wrong sign here does not annihilate gray
+// and injects false chroma (the "saturation boost" bug). Saturation and
+// brightness handled by MultiEffect upstream; overlay is a Rectangle.
 const mat3 RGB2YIQ = mat3(
     0.299, 0.5959, 0.2115,
     0.587, -0.2746, -0.5227,
@@ -36,25 +32,17 @@ void main()
 {
     vec3 rgb = texture(tex, vUv).rgb;
 
-    // desaturate toward luma
-    float luma = dot(rgb, vec3(0.299, 0.587, 0.114));
-    rgb = mix(vec3(luma), rgb, ubuf.satMult);
-
-    // hue rotate in YIQ space
+    // hue rotation toward the scheme family
     vec3 yiq = RGB2YIQ * rgb;
     float a = ubuf.hueShift;
     float c = cos(a), s = sin(a);
     yiq.yz = mat2(c, s, -s, c) * yiq.yz;
-    rgb = YIQ2RGB * yiq;
+    rgb = clamp(YIQ2RGB * yiq, 0.0, 1.0);
 
-    // brightness
+    // brightness multiplier
     rgb *= ubuf.brightness;
 
-    // unifying overlay toward the scheme background family
-    rgb = mix(rgb, ubuf.overlayColor.rgb, ubuf.overlayColor.a);
-
-    // dither: break 8-bit banding that strong blur creates on smooth
-    // gradients (the "steps in light areas" artifact)
+    // dither: break 8-bit banding on smooth gradients
     float d = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))
                     * 43758.5453);
     rgb += (d - 0.5) / 255.0;
