@@ -9,9 +9,10 @@ scheme's own anchors — no fixed presets.
 ## How it works
 
 ```
-image → 64×64 downsample → walltz 5 metrics (metrics.js)
+image → 64×64 cover-crop decode → walltz 5 metrics (CalmAnalyzer, C++)
       → parameter solver vs palette (solver.js)
-      → shader chain: downsample → blurH → blurV → grade (sat/hue/brightness/overlay)
+      → MultiEffect (blur + saturation, full-res decode, mipmapped sampling)
+      → hue/dither shader → overlay Rectangle (scheme bg tint)
 ```
 
 - Palette source: C++ QML extension (`lib/`, KConfigWatcher on kdeglobals)
@@ -32,9 +33,11 @@ kf6-kconfig-devel, extra-cmake-modules, qt6-qtshadertools):
 ## QA gates
 
 - tests/test_palette.cpp     — Qt test: fixture .colors → anchors (hermetic)
-- tests/test_metrics_solver.js — node: metrics golden values + solver
-  invariants (run on host, node required)
+- tests/test_analyzer.cpp    — Qt test: synthetic images → metric values
+- tests/test_solver.js       — node: solver invariants + calibrated
+  expectations (run on host, node required)
 - shaders compile via qsb    — GLSL validated at build time
+- devstub/harness-shader.qml — GPU pixel sweep (XWayland + grabToImage)
 
 ## Status
 

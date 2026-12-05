@@ -14,6 +14,7 @@ echo "shaders ok"
 # 1b. sync devstub harness with the package (drift here cost a debug cycle)
 cp package/contents/ui/main.qml package/contents/ui/solver.js devstub/
 cp -r package/contents/ui/shaders devstub/
+cp build/libcalmwall.so devstub/lib/
 
 # 2. C++ QML extension (inside the dev container)
 distrobox enter dev -- bash -lc \

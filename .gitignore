@@ -6,3 +6,4 @@ package/contents/ui/shaders/*.qsb
 *.o
 devstub/*.png
 devstub/test.ppm
+devstub/lib/*.so
