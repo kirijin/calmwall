@@ -99,8 +99,9 @@ WallpaperItem {
         visible: root.sourcePath === ""
     }
 
-    // Full-resolution decode (screen res × DPR): no detail ceiling. The
-    // blur itself is cheap — MultiEffect downsamples internally.
+    // Supersampled decode (2× physical res): the codec area-averages the
+    // 6240-px source down to 2×, then the mipmapped sampling pass trilinearly
+    // filters the last 2:1 step — no linear-only aliasing, no detail ceiling.
     Image {
         id: displayImage
         anchors.fill: parent
@@ -108,13 +109,27 @@ WallpaperItem {
         visible: false
         source: root.sourcePath
         sourceSize: Qt.size(
-            Math.max(1, root.width * Screen.devicePixelRatio),
-            Math.max(1, root.height * Screen.devicePixelRatio))
+            Math.max(1, root.width * 2 * Screen.devicePixelRatio),
+            Math.max(1, root.height * 2 * Screen.devicePixelRatio))
         cache: false
         onStatusChanged: {
             if (status === Image.Ready)
                 root.reanalyze()
         }
+    }
+
+    // Mipmapped sampling pass: captures the supersampled image at physical
+    // res with generated mipmaps + trilinear filtering — hardware-quality
+    // downscale, alias-free sampling for everything downstream.
+    ShaderEffectSource {
+        id: sampledSource
+        sourceItem: displayImage
+        visible: false
+        smooth: true
+        mipmap: true
+        textureSize: Qt.size(
+            Math.max(1, root.width * Screen.devicePixelRatio),
+            Math.max(1, root.height * Screen.devicePixelRatio))
     }
 
     function reanalyze() {
@@ -141,7 +156,7 @@ WallpaperItem {
     MultiEffect {
         id: mfx
         anchors.fill: parent
-        source: displayImage
+        source: sampledSource
         autoPaddingEnabled: false
         blurEnabled: true
         blurMax: 48
