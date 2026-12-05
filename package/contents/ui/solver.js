@@ -52,31 +52,33 @@ function solve(stats, palette, strength) {
     }
     hueShift *= strength;
 
-    // -- Luminance: two-sided guard (floor AND ceiling, not one-way pull).
-    // Dark scheme: wallpaper sits BELOW the surface lightness (by 0.05-0.15)
-    // so windows carry contrast. Light scheme: wallpaper stays at/above bg.
+    // -- Luminance: ONE-SIDED guard per scheme, so the grading never fights
+    // the mood of the image. Dark scheme: only pull DOWN if the image is
+    // brighter than the "slightly below surfaces" target (dark is calm —
+    // never brighten). Light scheme: only lift dark images toward the
+    // surfaces; an already-bright image stays.
     var targetL = palette.isDark
-        ? Math.max(0.04, palette.bgV - 0.10)
+        ? Math.max(0.04, palette.bgV - 0.05)
         : Math.min(0.96, palette.bgV + 0.02);
     var brightness = 1.0;
     if (srcL > 0.01) {
-        var ratio = targetL / srcL;
-        // Inside the +/-0.03 band around target: leave untouched.
-        if (Math.abs(srcL - targetL) > 0.03) {
-            brightness = clamp(ratio, 0.55, 1.15);
-            brightness = 1.0 + strength * (brightness - 1.0);
+        var over = srcL - targetL;
+        if (palette.isDark && over > 0.03) {
+            brightness = 1.0 + strength * (clamp(targetL / srcL, 0.7, 1.0) - 1.0);
+        } else if (!palette.isDark && over < -0.03) {
+            brightness = 1.0 + strength * (clamp(targetL / srcL, 0.7, 1.15) - 1.0);
         }
     }
 
-    // -- Blur: edge-energy coupled, recalibrated for calmwall's quarter-res
-    // chain (walltz's [10,35] was full-res and lands too heavy here).
-    // sigma is the full-res-equivalent Gaussian sigma: [4, 12] px.
-    var sigma = (4 + stats.edgeEnergy * 8) * (0.35 + 0.65 * strength);
+    // -- Blur: edge-energy coupled, recalibrated for calmwall's half-res
+    // chain. sigma is the full-res-equivalent Gaussian sigma: [3, 9] px.
+    var sigma = (3 + stats.edgeEnergy * 6) * (0.35 + 0.65 * strength);
 
     // -- Overlay: unify into the scheme family using the scheme's OWN
     // background colour (palette-coupled, unlike walltz's fixed hexes).
-    // Brighter images get more overlay; capped well below walltz Serenity.
-    var overlayAlpha = clamp((0.18 + srcL * 0.30), 0.18, 0.45);
+    // Kept LOW: overlay stacks with the luminance guard, and the two
+    // together are what read as "too dark".
+    var overlayAlpha = clamp((0.10 + srcL * 0.20), 0.10, 0.25);
     if (!palette.isDark) overlayAlpha *= 0.5;  // light mode: whisper only
     overlayAlpha *= strength;
 

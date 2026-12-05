@@ -66,16 +66,20 @@ console.log('solver.js — invariants (property tests)');
         for (const c of cases) {
             for (const strength of [0, 0.5, 1]) {
                 const p = Solver.solve(c.stats, pal, strength);
-                check(p.sigma >= 4 * 0.35 - 1e-9 && p.sigma <= 12 + 1e-9,
-                    `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: sigma in [1.4,12] (${p.sigma.toFixed(2)})`);
+                check(p.sigma >= 3 * 0.35 - 1e-9 && p.sigma <= 9 + 1e-9,
+                    `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: sigma in [1.05,9] (${p.sigma.toFixed(2)})`);
                 check(p.satMult >= 0.35 - 1e-9 && p.satMult <= 1.0 + 1e-9,
                     `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: satMult in [0.35,1] (${p.satMult.toFixed(3)})`);
                 check(Math.abs(p.hueShift) <= 15 + 1e-9,
                     `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: |hueShift|<=15 (${p.hueShift.toFixed(2)})`);
-                check(p.brightness >= 0.55 - 1e-9 && p.brightness <= 1.15 + 1e-9,
-                    `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: brightness in [0.55,1.15] (${p.brightness.toFixed(3)})`);
-                check(p.overlayAlpha >= 0 && p.overlayAlpha <= 0.45 + 1e-9,
-                    `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: overlayAlpha<=0.45 (${p.overlayAlpha.toFixed(3)})`);
+                check(p.brightness >= 0.7 - 1e-9 && p.brightness <= 1.15 + 1e-9,
+                    `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: brightness in [0.7,1.15] (${p.brightness.toFixed(3)})`);
+                if (pal.isDark) {
+                    check(p.brightness <= 1.0 + 1e-9,
+                        `${c.name} s=${strength}: dark scheme never brightens (${p.brightness.toFixed(3)})`);
+                }
+                check(p.overlayAlpha >= 0 && p.overlayAlpha <= 0.25 + 1e-9,
+                    `${pal.isDark ? 'night':'day'} ${c.name} s=${strength}: overlayAlpha<=0.25 (${p.overlayAlpha.toFixed(3)})`);
             }
         }
     }
@@ -92,9 +96,9 @@ console.log('solver.js — calibrated expectations');
     // hue 0 -> night bg 220: shortestAngle = -155 (wrap), *0.3 = -46.5
     // -> clamped to -15 (toward the cool side via magenta, shortest path)
     near(p.hueShift, -15, 1e-6, 'warm img hueShift clamps to -15');
-    // targetL = 0.25098-0.10 = 0.15098; ratio 0.15098/0.299=0.505 -> 0.55
-    near(p.brightness, 0.55, 1e-6, 'bright img darkened to floor 0.55');
-    near(p.sigma, 8.0, 1e-6, 'edge 0.5 -> sigma 8.0');
+    // targetL = 0.25098-0.05 = 0.20098; ratio 0.20098/0.299=0.672 -> 0.7
+    near(p.brightness, 0.7, 1e-6, 'bright img darkened to floor 0.7');
+    near(p.sigma, 6.0, 1e-6, 'edge 0.5 -> sigma 6.0');
 
     // Already-calm night image: near-achromatic cool, dark -> identity-ish
     const calm = Solver.solve(
@@ -119,7 +123,7 @@ console.log('solver.js — calibrated expectations');
           edgeEnergy: 0.5, contrast: 0.1 }, CALM_DAY, 1.0);
     // targetL = 0.9373+0.02 = 0.9573; ratio = 3.2 -> clamped 1.15
     near(day.brightness, 1.15, 1e-6, 'day: dark img lifted to ceiling');
-    check(day.overlayAlpha <= 0.225,
+    check(day.overlayAlpha <= 0.13,
         `day overlay halved (${day.overlayAlpha.toFixed(3)})`);
 
     // Degenerate stats (what the broken Canvas used to feed):
@@ -131,6 +135,7 @@ console.log('solver.js — calibrated expectations');
     near(deg.satMult, 1.0, 1e-6, 'degenerate stats: satMult 1 (no data)');
     near(deg.hueShift, 0, 1e-6, 'degenerate stats: no hue shift');
     near(deg.brightness, 1.0, 1e-6, 'degenerate stats: brightness 1');
+    near(deg.sigma, 3.0, 1e-6, 'degenerate stats: sigma 3 (bounded)');
 }
 
 process.exit(failures ? 1 : 0);

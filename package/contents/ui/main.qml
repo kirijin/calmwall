@@ -98,16 +98,16 @@ WallpaperItem {
         visible: root.sourcePath === ""
     }
 
-    // Quarter-resolution decode: bounds texture memory and pre-blurs,
-    // which is invisible under sigma >= 4 and cheap on the 780M.
+    // Half-resolution decode: bounds texture memory, mild pre-blur. Quarter
+    // resolution was visibly mushy on detail.
     Image {
         id: displayImage
         anchors.fill: parent
         fillMode: Image.PreserveAspectCrop
         visible: false
         source: root.sourcePath
-        sourceSize: Qt.size(Math.max(1, root.width / 4),
-                            Math.max(1, root.height / 4))
+        sourceSize: Qt.size(Math.max(1, root.width / 2),
+                            Math.max(1, root.height / 2))
         cache: false
         onStatusChanged: {
             if (status === Image.Ready)
@@ -133,8 +133,8 @@ WallpaperItem {
         sourceItem: displayImage
         visible: false
         smooth: true
-        textureSize: Qt.size(Math.max(1, root.width / 4),
-                             Math.max(1, root.height / 4))
+        textureSize: Qt.size(Math.max(1, root.width / 2),
+                             Math.max(1, root.height / 2))
     }
 
     ShaderEffect {
@@ -143,8 +143,8 @@ WallpaperItem {
         visible: false
         readonly property var tex: preBlur
         property vector2d direction: Qt.vector2d(
-            4 / Math.max(1, root.width), 0)
-        property real sigma: Math.min(3.25, Math.max(0.3, root.blurSigma / 4))
+            2 / Math.max(1, root.width), 0)
+        property real sigma: Math.min(3, Math.max(0.3, root.blurSigma / 2))
         vertexShader: "shaders/blur.vert.qsb"
         fragmentShader: "shaders/blur.frag.qsb"
     }
@@ -163,7 +163,7 @@ WallpaperItem {
         visible: false
         readonly property var tex: midBlur
         property vector2d direction: Qt.vector2d(
-            0, 4 / Math.max(1, root.height))
+            0, 2 / Math.max(1, root.height))
         property real sigma: blurH.sigma
         vertexShader: "shaders/blur.vert.qsb"
         fragmentShader: "shaders/blur.frag.qsb"

@@ -39,7 +39,7 @@ kf6-kconfig-devel, extra-cmake-modules, qt6-qtshadertools):
 ## Status
 
 Working: stock-style chooser, C++ analysis (CalmAnalyzer), palette-coupled
-grading (blur σ 4–12, desat toward 0.8× accent saturation, ±15° hue pull,
+grading (blur σ 3–9, desat toward 0.8× accent saturation, ±15° hue pull,
 luminance guard, scheme-bg overlay), scheme-switch regrade. Verified by
 unit tests + GPU pixel sweep (see skill notes / git log).
 

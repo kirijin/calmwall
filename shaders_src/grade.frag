@@ -53,5 +53,11 @@ void main()
     // unifying overlay toward the scheme background family
     rgb = mix(rgb, ubuf.overlayColor.rgb, ubuf.overlayColor.a);
 
+    // dither: break 8-bit banding that strong blur creates on smooth
+    // gradients (the "steps in light areas" artifact)
+    float d = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))
+                    * 43758.5453);
+    rgb += (d - 0.5) / 255.0;
+
     fragColor = vec4(clamp(rgb, 0.0, 1.0), 1.0) * ubuf.qt_Opacity;
 }
